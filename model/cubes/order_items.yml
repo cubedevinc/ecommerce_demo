@@ -109,6 +109,17 @@ cubes:
         format: currency
 
     pre_aggregations:
+      # Distinct orders by order status. order_count is a non-additive
+      # count_distinct, so this rollup serves queries with exactly the
+      # orders.status dimension (no time dimension).
+      - name: order_count_by_order_status
+        measures:
+          - order_count
+        dimensions:
+          - orders.status
+        refresh_key:
+          every: 1 day
+
       - name: orders_transactions_rollup
         measures:
           - count
