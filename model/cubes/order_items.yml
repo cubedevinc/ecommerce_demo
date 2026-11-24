@@ -109,6 +109,26 @@ cubes:
         format: currency
 
     pre_aggregations:
+      # Monthly/daily revenue by order date (orders.created_at), the slowest query pattern in the last 24 hours.
+      # Data ends in early 2024, so yearly partitions with a short update window avoid rebuilding old years.
+      - name: revenue_by_order_day
+        measures:
+          - count
+          - total_sale_price
+        dimensions:
+          # analysts are row-filtered by customer country, so the rollup must carry it to be used for them
+          - users.country
+        time_dimension: orders.created_at
+        granularity: day
+        partition_granularity: year
+        # Build through the end of the last data day so rows in the final day are not cut off
+        build_range_end:
+          sql: SELECT DATEADD(day, 1, MAX(CREATED_AT)) FROM ecommerce.orders
+        refresh_key:
+          every: 1 hour
+          incremental: true
+          update_window: 30 days
+
       - name: orders_transactions_rollup
         measures:
           - count
