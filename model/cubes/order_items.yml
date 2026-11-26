@@ -109,6 +109,16 @@ cubes:
         format: currency
 
     pre_aggregations:
+      # Serves "Order Count by status" (a distinct count, so it only matches
+      # queries whose dimensions are exactly the ones listed here).
+      - name: order_count_by_status
+        measures:
+          - order_count
+        dimensions:
+          - status
+        refresh_key:
+          every: 1 hour
+
       - name: orders_transactions_rollup
         measures:
           - count
