@@ -72,3 +72,69 @@ cubes:
       - name: unique_users
         sql: user_id
         type: count_distinct
+
+    # Distinct counts are exact (not additive), so each rollup below matches
+    # queries with exactly its dimensions. Defined from fewest to most dimensions.
+    pre_aggregations:
+      # Headline totals: no grouping
+      - name: web_events_totals
+        measures:
+          - count
+          - unique_sessions
+          - unique_users
+        refresh_key:
+          every: 6 hours
+
+      # Monthly trend
+      - name: web_events_by_month
+        measures:
+          - count
+          - unique_sessions
+          - unique_users
+        time_dimension: created_at
+        granularity: month
+        refresh_key:
+          every: 6 hours
+
+      # Breakdown by browser (also serves the browser filter list)
+      - name: web_events_by_browser
+        measures:
+          - count
+          - unique_sessions
+          - unique_users
+        dimensions:
+          - browser
+        refresh_key:
+          every: 6 hours
+
+      # Breakdown by traffic source (also serves the traffic source filter list)
+      - name: web_events_by_traffic_source
+        measures:
+          - count
+          - unique_sessions
+          - unique_users
+        dimensions:
+          - traffic_source
+        refresh_key:
+          every: 6 hours
+
+      # Breakdown by event type
+      - name: web_events_by_event_type
+        measures:
+          - count
+          - unique_sessions
+          - unique_users
+        dimensions:
+          - event_type
+        refresh_key:
+          every: 6 hours
+
+      # Top pages
+      - name: web_events_by_uri
+        measures:
+          - count
+          - unique_sessions
+        dimensions:
+          - uri
+        refresh_key:
+          every: 6 hours
