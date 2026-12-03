@@ -60,3 +60,15 @@ cubes:
     measures:
       - name: count
         type: count
+
+    pre_aggregations:
+      # Serves the Inventory count by department and category queries
+      # (also by category alone, since count is additive).
+      - name: inventory_count_by_department_category
+        measures:
+          - count
+        dimensions:
+          - product_department
+          - product_category
+        refresh_key:
+          every: 1 hour
