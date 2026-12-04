@@ -60,3 +60,15 @@ cubes:
     measures:
       - name: count
         type: count
+
+    pre_aggregations:
+      # Serves the Inventory count by department and category report,
+      # which was repeatedly hitting the warehouse (0.7-1.6 s per cold run).
+      - name: inventory_by_department_category
+        measures:
+          - count
+        dimensions:
+          - product_department
+          - product_category
+        refresh_key:
+          every: 1 day

@@ -72,3 +72,21 @@ cubes:
       - name: unique_users
         sql: user_id
         type: count_distinct
+
+    pre_aggregations:
+      # Total unique users with no breakdown. count_distinct is non-additive,
+      # so this rollup only serves queries with exactly no dimensions.
+      - name: unique_users_total
+        measures:
+          - unique_users
+        refresh_key:
+          every: 1 day
+
+      # Event count by sequence number (1.2-1.5 s per cold run).
+      - name: events_by_sequence_number
+        measures:
+          - count
+        dimensions:
+          - sequence_number
+        refresh_key:
+          every: 1 day
