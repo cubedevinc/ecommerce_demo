@@ -1,0 +1,35 @@
+# Proof cube for per-user OIDC: shows which Google identity ran the query.
+# Run it as two different Cube users and compare. Never pre-aggregated.
+cubes:
+  - name: whoami
+    public: false
+    sql: SELECT SESSION_USER() AS bigquery_user, CURRENT_TIMESTAMP() AS checked_at
+
+    dimensions:
+      - name: bigquery_user
+        sql: bigquery_user
+        type: string
+        primary_key: true
+        public: true
+
+      - name: checked_at
+        sql: checked_at
+        type: time
+
+    measures:
+      - name: count
+        type: count
+
+views:
+  - name: whoami_view
+    description: "Shows which BigQuery identity ran the query."
+    cubes:
+      - join_path: whoami
+        includes: "*"
+    access_policy:
+      - group: admin
+        member_level:
+          includes: "*"
+      - group: analyst
+        member_level:
+          includes: "*"
