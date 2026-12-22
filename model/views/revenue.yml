@@ -1,0 +1,23 @@
+views:
+  - name: revenue
+    title: "Recurring Revenue (sample data)"
+    description: "SAMPLE DATA. MRR, opening MRR and revenue churn on the fiscal calendar."
+    cubes:
+      - join_path: mrr_month_end
+        includes: [region, account_id, mrr, opening_mrr, churned_mrr, revenue_churn_rate]
+      - join_path: mrr_month_end.fiscal_calendar
+        includes: [date]
+    access_policy:
+      # Admins see every row
+      - group: admin
+        member_level:
+          includes: "*"
+      # Analysts see only the region in their user attribute
+      - group: analyst
+        member_level:
+          includes: "*"
+        row_level:
+          filters:
+            - member: region
+              operator: equals
+              values: [ "{ userAttributes.region }" ]

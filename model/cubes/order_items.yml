@@ -1,6 +1,6 @@
 cubes:
   - name: order_items
-    sql_table: ECOMMERCE.ORDER_ITEMS
+    sql_table: ecommerce.order_items
     description: Order items in the e-commerce platform
 
     joins:
@@ -86,7 +86,8 @@ cubes:
         type: sum
         sql: sale_price
         format: currency
-        description: "We use this when look at revenue"
+        title: "Revenue"
+        description: "Total sale price of all order items, in US dollars, by the date the item was ordered. Includes cancelled and returned items."
 
       - name: total_revenue_grand_total
         description: "Internal: grand total of sale price across all rows, used for revenue_share calculation"
@@ -101,6 +102,12 @@ cubes:
         sql: "1.0 * {total_sale_price} / NULLIF({total_revenue_grand_total}, 0)"
         type: number
         format: percent
+
+      - name: average_order_value
+        description: "Average revenue per distinct order"
+        sql: "{total_sale_price} / NULLIF({order_count}, 0)"
+        type: number
+        format: currency
 
     pre_aggregations:
       - name: orders_transactions_rollup

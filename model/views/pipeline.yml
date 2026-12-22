@@ -1,0 +1,23 @@
+views:
+  - name: pipeline
+    title: "Pipeline (sample data)"
+    description: "SAMPLE DATA. Won and closed deals and win rate on the fiscal calendar."
+    cubes:
+      - join_path: opportunities
+        includes: [region, owner, won, closed, win_rate, win_rate_all_regions]
+      - join_path: opportunities.fiscal_calendar
+        includes: [date]
+    access_policy:
+      # Admins see every row
+      - group: admin
+        member_level:
+          includes: "*"
+      # Analysts see only the region in their user attribute
+      - group: analyst
+        member_level:
+          includes: "*"
+        row_level:
+          filters:
+            - member: region
+              operator: equals
+              values: [ "{ userAttributes.region }" ]

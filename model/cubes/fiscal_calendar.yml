@@ -1,0 +1,47 @@
+# 4-4-5 fiscal calendar for the WP Engine demo. FY26 starts Feb 2, 2025; FY27 starts Feb 1, 2026.
+# The pattern and start dates are illustrative.
+# It holds 22 completed fiscal months and ends Nov 28, 2026, the last month-end with an MRR snapshot.
+# Add a month only once its snapshot has loaded, or that month shows no MRR and 100% churn.
+cubes:
+  - name: fiscal_calendar
+    description: "Illustrative 4-4-5 fiscal calendar. FY27 starts February 1, 2026. Ends November 28, 2026."
+    calendar: true
+    public: false
+    sql: |
+      WITH months AS (
+        SELECT
+          m AS month_no,
+          DATE_ADD(DATE '2025-02-02', INTERVAL (DIV(m, 3) * 13 + MOD(m, 3) * 4) WEEK) AS month_start,
+          DATE_ADD(DATE '2025-02-02', INTERVAL (DIV(m, 3) * 13) WEEK) AS quarter_start,
+          DATE_ADD(DATE '2025-02-02', INTERVAL (DIV(m, 12) * 52) WEEK) AS year_start,
+          IF(MOD(m, 3) = 2, 5, 4) * 7 AS days
+        FROM UNNEST(GENERATE_ARRAY(0, 21)) AS m
+      )
+      SELECT
+        TIMESTAMP(DATE_ADD(month_start, INTERVAL k DAY)) AS date_day,
+        TIMESTAMP(month_start) AS fiscal_month_start,
+        TIMESTAMP(quarter_start) AS fiscal_quarter_start,
+        TIMESTAMP(year_start) AS fiscal_year_start,
+        k = days - 1 AS is_month_end,
+        IF(k = days - 1 AND month_no > 0, TIMESTAMP(DATE_SUB(month_start, INTERVAL 1 DAY)), NULL) AS prev_month_end
+      FROM months
+      CROSS JOIN UNNEST(GENERATE_ARRAY(0, days - 1)) AS k
+
+    dimensions:
+      - name: date
+        title: "Fiscal Date"
+        description: "Date on the fiscal calendar. Month, quarter and year use fiscal periods."
+        sql: "{CUBE}.date_day"
+        type: time
+        primary_key: true
+        granularities:
+          - name: month
+            sql: "{CUBE}.fiscal_month_start"
+          - name: quarter
+            sql: "{CUBE}.fiscal_quarter_start"
+          - name: year
+            sql: "{CUBE}.fiscal_year_start"
+        time_shift:
+          - type: prior
+            interval: 1 month
+            sql: "{CUBE}.prev_month_end"

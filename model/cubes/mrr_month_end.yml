@@ -1,0 +1,67 @@
+cubes:
+  - name: mrr_month_end
+    public: false
+    description: "MRR on each fiscal month-end. Reads sample data."
+    sql: "SELECT * FROM ({sample_mrr_snapshots.sql()}) AS s"
+    joins:
+      - name: fiscal_calendar
+        sql: "{CUBE}.snapshot_date = {fiscal_calendar.date}"
+        relationship: many_to_one
+    dimensions:
+      - name: pk
+        sql: "CONCAT(CAST({CUBE}.account_id AS STRING), '-', FORMAT_TIMESTAMP('%Y-%m-%d', {CUBE}.snapshot_date))"
+        type: string
+        primary_key: true
+      - name: account_id
+        sql: account_id
+        type: number
+      - name: region
+        sql: region
+        type: string
+    measures:
+      - name: mrr_sum
+        sql: mrr
+        type: sum
+        public: false
+      - name: mrr
+        title: "MRR"
+        description: "Monthly recurring revenue on the last fiscal month-end in the period. Never summed across months."
+        format: currency
+        multi_stage: true
+        type: number_agg
+        sql: "MAX_BY({mrr_sum}, {fiscal_calendar.date})"
+        grain:
+          include: [fiscal_calendar.date]
+      - name: mrr_sum_prior
+        public: false
+        multi_stage: true
+        type: number
+        sql: "{mrr_sum}"
+        time_shift:
+          - type: prior
+            interval: 1 month
+      - name: opening_mrr
+        title: "Opening MRR"
+        description: "MRR on the fiscal month-end just before the period starts."
+        format: currency
+        multi_stage: true
+        type: number_agg
+        sql: "MIN_BY({mrr_sum_prior}, {fiscal_calendar.date})"
+        grain:
+          include: [fiscal_calendar.date]
+      - name: churned_mrr
+        title: "Churned MRR"
+        description: "MRR lost since the prior month-end to cancellations and downgrades, added up over the period."
+        format: currency
+        multi_stage: true
+        type: sum
+        # The latest snapshot has no following month yet, so it has no date to count churn on
+        sql: "CASE WHEN {fiscal_calendar.date} IS NOT NULL THEN GREATEST(COALESCE({mrr_sum_prior}, 0) - COALESCE({mrr_sum}, 0), 0) END"
+        grain:
+          include: [account_id, fiscal_calendar.date]
+      - name: revenue_churn_rate
+        title: "Revenue Churn Rate"
+        description: "Churned MRR divided by opening MRR."
+        format: percent
+        type: number
+        sql: "1.0 * {churned_mrr} / NULLIF({opening_mrr}, 0)"

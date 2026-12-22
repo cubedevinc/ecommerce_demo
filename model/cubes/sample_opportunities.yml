@@ -1,0 +1,38 @@
+# SAMPLE DATA for the WP Engine demo. Made-up deals, not real customers.
+# The query makes the same 2,800 deals every time it runs, closing Feb 2, 2025 to Nov 28, 2026.
+# Replace the sql below with your own table; the metrics that read it stay the same.
+cubes:
+  - name: sample_opportunities
+    description: "SAMPLE DATA. One row per sales opportunity."
+    public: false
+    sql: |
+      WITH rolls AS (
+        SELECT
+          id,
+          MOD(ABS(FARM_FINGERPRINT(CONCAT('date', CAST(id AS STRING)))), 665) AS day_no,
+          MOD(ABS(FARM_FINGERPRINT(CONCAT('region', CAST(id AS STRING)))), 100) AS region_roll,
+          MOD(ABS(FARM_FINGERPRINT(CONCAT('owner', CAST(id AS STRING)))), 12) AS owner_roll,
+          MOD(ABS(FARM_FINGERPRINT(CONCAT('open', CAST(id AS STRING)))), 100) AS open_roll,
+          MOD(ABS(FARM_FINGERPRINT(CONCAT('won', CAST(id AS STRING)))), 100) AS won_roll
+        FROM UNNEST(GENERATE_ARRAY(1, 2800)) AS id
+      ), deals AS (
+        SELECT *, CASE WHEN region_roll < 50 THEN 'AMER' WHEN region_roll < 80 THEN 'EMEA' ELSE 'APAC' END AS region
+        FROM rolls
+      )
+      SELECT
+        id,
+        TIMESTAMP(DATE_ADD(DATE '2025-02-02', INTERVAL day_no DAY)) AS close_date,
+        region,
+        CONCAT('Rep ', CAST(owner_roll + 1 AS STRING)) AS owner,
+        CASE
+          WHEN open_roll < 15 THEN 'open'
+          WHEN won_roll < CASE region WHEN 'AMER' THEN 34 WHEN 'EMEA' THEN 27 ELSE 21 END THEN 'won'
+          ELSE 'lost'
+        END AS stage
+      FROM deals
+
+    dimensions:
+      - name: id
+        sql: id
+        type: number
+        primary_key: true

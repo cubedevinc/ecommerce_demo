@@ -1,0 +1,55 @@
+cubes:
+  - name: opportunities
+    public: false
+    description: "Sales opportunities by close date. Reads sample data."
+    sql: "SELECT * FROM ({sample_opportunities.sql()}) AS s"
+    joins:
+      - name: fiscal_calendar
+        sql: "{CUBE}.close_date = {fiscal_calendar.date}"
+        relationship: many_to_one
+    dimensions:
+      - name: id
+        sql: id
+        type: number
+        primary_key: true
+      - name: region
+        sql: region
+        type: string
+      - name: owner
+        sql: owner
+        type: string
+    measures:
+      - name: won
+        type: count
+        filters:
+          - sql: "{CUBE}.stage = 'won'"
+      - name: closed
+        type: count
+        filters:
+          - sql: "{CUBE}.stage IN ('won', 'lost')"
+      - name: win_rate
+        title: "Win Rate"
+        description: "Won deals divided by won plus lost deals. Open deals are left out."
+        format: percent
+        type: number
+        sql: "1.0 * {won} / NULLIF({closed}, 0)"
+      - name: won_all_regions
+        public: false
+        multi_stage: true
+        type: sum
+        sql: "{won}"
+        grain:
+          exclude: [region]
+      - name: closed_all_regions
+        public: false
+        multi_stage: true
+        type: sum
+        sql: "{closed}"
+        grain:
+          exclude: [region]
+      - name: win_rate_all_regions
+        title: "Win Rate (all regions)"
+        description: "Company-wide win rate, whatever region the row shows."
+        format: percent
+        type: number
+        sql: "1.0 * {won_all_regions} / NULLIF({closed_all_regions}, 0)"
