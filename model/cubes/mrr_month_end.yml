@@ -23,15 +23,21 @@ cubes:
         sql: mrr
         type: sum
         public: false
-      - name: mrr
-        title: "MRR"
-        description: "Monthly recurring revenue on the last fiscal month-end in the period. Never summed across months."
-        format: currency
+      # Tableau wraps every measure in SUM(). Cube accepts that on a number measure but not on
+      # number_agg, so mrr and opening_mrr are number measures over these two hidden ones.
+      - name: mrr_last_month_end
+        public: false
         multi_stage: true
         type: number_agg
         sql: "MAX_BY({mrr_sum}, {fiscal_calendar.date})"
         grain:
           include: [fiscal_calendar.date]
+      - name: mrr
+        title: "MRR"
+        description: "Monthly recurring revenue on the last fiscal month-end in the period. Never summed across months."
+        format: currency
+        type: number
+        sql: "{mrr_last_month_end}"
       - name: mrr_sum_prior
         public: false
         multi_stage: true
@@ -40,15 +46,19 @@ cubes:
         time_shift:
           - type: prior
             interval: 1 month
-      - name: opening_mrr
-        title: "Opening MRR"
-        description: "MRR on the fiscal month-end just before the period starts."
-        format: currency
+      - name: opening_mrr_first_month
+        public: false
         multi_stage: true
         type: number_agg
         sql: "MIN_BY({mrr_sum_prior}, {fiscal_calendar.date})"
         grain:
           include: [fiscal_calendar.date]
+      - name: opening_mrr
+        title: "Opening MRR"
+        description: "MRR on the fiscal month-end just before the period starts."
+        format: currency
+        type: number
+        sql: "{opening_mrr_first_month}"
       - name: churned_mrr
         title: "Churned MRR"
         description: "MRR lost since the prior month-end to cancellations and downgrades, added up over the period."
