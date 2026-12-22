@@ -1,5 +1,4 @@
-// TEST BRANCH: each signed-in user queries BigQuery as themselves.
-// The Tableau sync in wp-engine-demo's cube.py is left out here on purpose.
+// Each signed-in user queries BigQuery as themselves.
 //
 // OIDC token configs (Admin -> OIDC):
 //   "bigquery-sanjeev-testing"  Token subject = Signed-in user, subject {user_email}.
@@ -44,6 +43,22 @@ const viewsIn = (query) => {
 };
 
 module.exports = {
+  // Same sync as cube.py on wp-engine-demo. Off the production branch, Cube publishes to a
+  // separate Tableau project with the branch name added.
+  semanticLayerSync: () => [
+    {
+      name: 'Tableau Cloud Sync',
+      type: 'tableau-cloud',
+      config: {
+        database: 'Cube Cloud: wp-engine-demo',
+        region: '10ay',
+        site: 'cube',
+        personalAccessToken: 'wp-engine-demo',
+        personalAccessTokenSecret: process.env.CUBE_SLS_TABLEAU_CLOUD_PERSONAL_ACCESS_TOKEN_SECRET,
+      },
+    },
+  ],
+
   // The refresh worker is identified by an explicit flag, never by "no user".
   scheduledRefreshContexts: async () => [{ securityContext: { refreshWorker: true } }],
 
