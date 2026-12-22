@@ -12,7 +12,7 @@ def sls(ctx: dict) -> list:
         "name": "Tableau Cloud Sync",
         "type": "tableau-cloud",
         "config": {
-          "database": "Cube Cloud: sanjeev-bigquery-testing",
+          "database": "default",
           "region": "10ay",
           "site": "cube",
           "personalAccessToken": "wp-engine-demo",
