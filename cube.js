@@ -50,7 +50,7 @@ module.exports = {
       name: 'Tableau Cloud Sync',
       type: 'tableau-cloud',
       config: {
-        database: 'Cube Cloud: wp-engine-demo',
+        database: 'Cube Cloud: sanjeev-demo',
         region: '10ay',
         site: 'cube',
         personalAccessToken: 'wp-engine-demo',
