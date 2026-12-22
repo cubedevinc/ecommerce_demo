@@ -1,6 +1,10 @@
 # Cube configuration options: https://cube.dev/docs/config
 
+import os
+
 from cube import config
+
+
 @config('semantic_layer_sync')
 def sls(ctx: dict) -> list:
     return [
